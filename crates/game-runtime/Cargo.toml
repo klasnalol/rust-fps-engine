@@ -1,0 +1,13 @@
+[package]
+name = "game-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+engine-core = { path = "../engine-core" }
+mod-runtime = { path = "../mod-runtime" }
+rapier3d.workspace = true
+thiserror.workspace = true
+weapon-sim = { path = "../weapon-sim" }

@@ -1,0 +1,18 @@
+[package]
+name = "game-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+eframe.workspace = true
+engine-core = { path = "../../crates/engine-core" }
+engine-renderer = { path = "../../crates/renderer" }
+game-runtime = { path = "../../crates/game-runtime" }
+glam.workspace = true
+mod-runtime = { path = "../../crates/mod-runtime" }
+scene-assets = { path = "../../crates/scene-assets" }
+serde.workspace = true
+weapon-sim = { path = "../../crates/weapon-sim" }

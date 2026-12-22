@@ -1,0 +1,62 @@
+name: Build game
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      windows_graphics_smoke:
+        description: Run the DX12 frame checks on the Windows runner
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux Vulkan
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - platform: Windows Direct3D 12
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libwayland-dev libxkbcommon-dev xvfb xauth mesa-vulkan-drivers libvulkan1
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable-${{ matrix.target }} --profile minimal --no-self-update
+          rustup default stable-${{ matrix.target }}
+      - name: Test workspace
+        run: cargo test --locked --release --workspace --target ${{ matrix.target }}
+      - name: Build and render Linux sample
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python scripts/package-game.py --smoke-graphics
+      - name: Build and smoke test Windows distribution
+        if: runner.os == 'Windows' && !inputs.windows_graphics_smoke
+        run: python scripts/package-game.py
+      - name: Build and render Windows sample
+        if: runner.os == 'Windows' && inputs.windows_graphics_smoke
+        run: python scripts/package-game.py --smoke-graphics
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: rust-fps-${{ matrix.target }}
+          path: dist/rust-fps-*
+          if-no-files-found: error
+          compression-level: 0

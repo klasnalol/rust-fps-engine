@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/engine-core",
+    "crates/weapon-sim",
+    "crates/game-runtime",
+    "crates/mod-runtime",
+    "crates/renderer",
+    "crates/net-protocol",
+    "crates/scene-assets",
+    "apps/editor",
+    "apps/client",
+    "apps/server",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+anyhow = "1.0"
+bytemuck = { version = "1.0", features = ["derive"] }
+clap = { version = "4.5", features = ["derive"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"] }
+glam = "0.30"
+rapier3d = { version = "0.36", features = ["enhanced-determinism"] }
+pollster = "0.4"
+postcard = { version = "1.0", features = ["use-std"] }
+ron = "0.12"
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "2.0"
+wasmtime = { version = "51", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
+wgpu = { version = "30", default-features = false, features = ["dx12", "vulkan", "wgsl"] }
+winit = "0.30"

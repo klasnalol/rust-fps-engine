@@ -1,0 +1,21 @@
+[package]
+name = "game-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+bytemuck.workspace = true
+clap.workspace = true
+engine-core = { path = "../../crates/engine-core" }
+engine-renderer = { path = "../../crates/renderer" }
+game-runtime = { path = "../../crates/game-runtime" }
+mod-runtime = { path = "../../crates/mod-runtime" }
+net-protocol = { path = "../../crates/net-protocol" }
+scene-assets = { path = "../../crates/scene-assets" }
+weapon-sim = { path = "../../crates/weapon-sim" }
+glam.workspace = true
+pollster.workspace = true
+wgpu.workspace = true
+winit.workspace = true
