@@ -4,6 +4,9 @@ use engine_core::{
 };
 use thiserror::Error;
 
+mod presets;
+pub use presets::{ak_platform, ar15_platform};
+
 #[derive(Debug, Error)]
 pub enum BakeError {
     #[error("Add a part with the {0} role before playing")]

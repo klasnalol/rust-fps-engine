@@ -3,6 +3,7 @@ mod render;
 use anyhow::Context;
 use clap::Parser;
 use engine_core::{ActionPhase, MapDocument, ModelPart, load_asset};
+use game_audio::AudioSystem;
 use game_runtime::{BOT_ID, Command, EYE_HEIGHT, STEP_SECONDS, Session};
 use glam::Vec3;
 use net_protocol::{LauncherState, PlayerState};
@@ -52,6 +53,7 @@ enum Game {
 struct Client {
     window: Arc<Window>,
     graphics: Renderer,
+    audio: AudioSystem,
     map_name: String,
     game: Game,
     camera: Camera,
@@ -98,6 +100,7 @@ impl Client {
         Ok(Self {
             window,
             graphics,
+            audio: AudioSystem::new(),
             map_name: map.name,
             game,
             camera,
@@ -223,6 +226,15 @@ impl Client {
             };
         }
         self.launcher_view.update(local, self.inspecting, dt);
+        if let Some(actor) = local {
+            let action = actor.action;
+            self.audio.update(
+                action.ammo,
+                action.phase,
+                action.carrier_travel(),
+                action.magazine_travel(),
+            );
+        }
         if now.duration_since(self.last_title) >= Duration::from_millis(200) {
             self.last_title = now;
             let status = match &self.game {

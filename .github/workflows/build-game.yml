@@ -38,7 +38,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libwayland-dev libxkbcommon-dev xvfb xauth mesa-vulkan-drivers libvulkan1
+          sudo apt-get install -y pkg-config libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth mesa-vulkan-drivers libvulkan1
       - name: Install Rust
         run: |
           rustup toolchain install stable-${{ matrix.target }} --profile minimal --no-self-update

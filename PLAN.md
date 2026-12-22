@@ -31,6 +31,8 @@ Build a Rust engine and integrated editor in stages. The first playable demonstr
 
 - Playtest opens the native 3D client with a snapshot of the editor's current map, weapon bake, graph, and mod.
 - Weapon parts are independent 3D scene objects with built-in shapes, transforms, simulation roles, tints, and fictional material properties. The editor's orbitable assembly view and first-person client share one procedural geometry generator. Part bulk and materials feed the deterministic bake, which emits projectile and heat values plus a heat-dependent wear curve. The runtime applies the bake and animates carrier, spring, and magazine parts at 60 Hz.
+- The editor's software preview uses per-pixel depth and part-ID buffers, backface culling, and near-plane clipping to prevent polygon artifacts and provide exact picking. AR-15 Northstar and AK Emberline are stylized, editable platform presets.
+- Procedural PCM audio follows shot and mechanism state in the editor bench and client. The client renders alpha-blended muzzle flash and smoke in a depth-tested pass that does not write transparent depth.
 - Static map blocks provide Rapier collision. Imported glTF/GLB adds geometry and PNG/JPEG base color textures.
 - The dedicated server runs the same arena rules as local play. The client interpolates snapshots. Maps and art are distributed as project assets before joining a trusted LAN session.
 
@@ -38,10 +40,11 @@ Build a Rust engine and integrated editor in stages. The first playable demonstr
 
 | Acceptance check | Evidence |
 | --- | --- |
-| Linux workspace | The locked workspace build passed, and all 37 tests passed in both debug and release profiles. Clippy passed for all targets with warnings denied. |
+| Linux workspace | The locked workspace build passed, and all 55 tests passed in both debug and release profiles. Clippy passed for all targets with warnings denied. |
 | Linux release archive | The extracted client presented Vulkan frames with the bundled map and mod, both locally and after joining the bundled server. The packaging smoke check also read back a 1150×720 Vulkan editor frame. |
 | Linux editor and textured 3D playtest | Opened the example on XWayland, imported and saved glTF with its texture, connected a graph node, saved the baked design and mod package, and clicked **Play 3D**. Vulkan rendered 180 frames. |
-| 3D part and material authoring | The editor and client share procedural part geometry with role animation. Tests cover every shape, transforms, per-part materials, geometry-dependent action timing, and exact part-data round trips into the bake. Vulkan returned a 1150×720 Weapons-tab editor frame and presented 10 first-person client frames with the authored model path. |
+| 3D part and material authoring | The editor and client share procedural part geometry with role animation. Tests cover every shape, transforms, per-part materials, geometry-dependent action timing, exact part-data round trips, and the original overlapping-polygon failure. The depth-buffered Vulkan editor returned a 1150×720 Weapons-tab frame. |
+| Platform presets and audiovisual effects | AR-15 Northstar and AK Emberline pass validation and bake tests. Ten audio tests cover deterministic PCM and mechanism events; client tests cover flash, smoke, and transparent geometry. Vulkan presented 10 first-person frames with the alpha-blended effects pipeline. |
 | Local and networked 3D client | The Linux client presented 30 Vulkan frames with the sample mod, then presented 30 more after receiving authoritative state from the dedicated server. |
 | Bake and runtime | Tests cover repeatable output, thermal and wear effects, collision, projectile damage, and application of the saved bake, graph, and mod. |
 | Mod isolation | Wasmtime tests cover fuel exhaustion, memory ceilings, and rejection of WASI file and network imports. |

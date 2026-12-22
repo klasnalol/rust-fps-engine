@@ -10,6 +10,7 @@ use std::{path::Path, sync::Arc};
 use wgpu::util::DeviceExt;
 use winit::{dpi::PhysicalSize, window::Window};
 
+mod effects;
 mod hud;
 mod launcher;
 pub use launcher::LauncherView;
@@ -18,7 +19,7 @@ pub use launcher::LauncherView;
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Vertex {
     position: [f32; 3],
-    color: [f32; 3],
+    color: [f32; 4],
     uv: [f32; 2],
 }
 
@@ -42,6 +43,7 @@ pub struct Renderer {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     pipeline: wgpu::RenderPipeline,
+    effect_pipeline: wgpu::RenderPipeline,
     hud_pipeline: wgpu::RenderPipeline,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
@@ -148,7 +150,7 @@ impl Renderer {
             immediate_size: 0,
         });
         const ATTRIBUTES: [wgpu::VertexAttribute; 3] =
-            wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2];
+            wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x4, 2 => Float32x2];
         let create_pipeline = |label, entry, depth_stencil| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
@@ -176,7 +178,7 @@ impl Renderer {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: config.format,
-                        blend: Some(wgpu::BlendState::REPLACE),
+                        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
                 }),
@@ -190,6 +192,17 @@ impl Renderer {
             Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
                 depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+        );
+        let effect_pipeline = create_pipeline(
+            "fps-effects-pipeline",
+            "vs_main",
+            Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(false),
                 depth_compare: Some(wgpu::CompareFunction::Less),
                 stencil: Default::default(),
                 bias: Default::default(),
@@ -244,7 +257,12 @@ impl Renderer {
                             * Vec3::from_array(model.scale)
                             + Vec3::from_array(model.position))
                         .to_array(),
-                        color: [vertex.color[0], vertex.color[1], vertex.color[2]],
+                        color: [
+                            vertex.color[0],
+                            vertex.color[1],
+                            vertex.color[2],
+                            vertex.color[3],
+                        ],
                         uv: vertex.uv,
                     })
                     .collect();
@@ -282,6 +300,7 @@ impl Renderer {
             queue,
             config,
             pipeline,
+            effect_pipeline,
             hud_pipeline,
             camera_buffer,
             camera_bind_group,
@@ -362,8 +381,12 @@ impl Renderer {
             );
         }
         let world_end = vertices.len() as u32;
-        launcher::draw(&mut vertices, camera, launcher_view, &self.launcher_parts);
+        let muzzle = launcher::draw(&mut vertices, camera, launcher_view, &self.launcher_parts);
         let launcher_end = vertices.len() as u32;
+        if let Some(muzzle) = muzzle {
+            effects::draw(&mut vertices, launcher_view, muzzle);
+        }
+        let effects_end = vertices.len() as u32;
         hud::draw(&mut vertices, self.size, launcher_view);
         let hud_end = vertices.len() as u32;
         let bytes = bytemuck::cast_slice(&vertices);
@@ -446,7 +469,7 @@ impl Renderer {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
                         load: wgpu::LoadOp::Clear(1.0),
-                        store: wgpu::StoreOp::Discard,
+                        store: wgpu::StoreOp::Store,
                     }),
                     stencil_ops: None,
                 }),
@@ -458,7 +481,27 @@ impl Renderer {
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
             pass.draw(world_end..launcher_end, 0..1);
         }
-        if launcher_end != hud_end {
+        if launcher_end != effects_end {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("Muzzle flash and smoke"),
+                color_attachments: &[Some(load_color())],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.depth_view,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.effect_pipeline);
+            pass.set_bind_group(0, &self.camera_bind_group, &[]);
+            pass.set_bind_group(1, &self.white, &[]);
+            pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+            pass.draw(launcher_end..effects_end, 0..1);
+        }
+        if effects_end != hud_end {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Launcher HUD"),
                 color_attachments: &[Some(load_color())],
@@ -468,7 +511,7 @@ impl Renderer {
             pass.set_bind_group(0, &self.camera_bind_group, &[]);
             pass.set_bind_group(1, &self.white, &[]);
             pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
-            pass.draw(launcher_end..hud_end, 0..1);
+            pass.draw(effects_end..hud_end, 0..1);
         }
         self.queue.submit(Some(encoder.finish()));
         self.window.pre_present_notify();
@@ -627,6 +670,10 @@ fn cube(out: &mut Vec<Vertex>, center: Vec3, size: Vec3, color: [f32; 3]) {
 }
 
 fn vertex(position: Vec3, color: [f32; 3]) -> Vertex {
+    vertex_rgba(position, [color[0], color[1], color[2], 1.0])
+}
+
+fn vertex_rgba(position: Vec3, color: [f32; 4]) -> Vertex {
     Vertex {
         position: position.to_array(),
         color,

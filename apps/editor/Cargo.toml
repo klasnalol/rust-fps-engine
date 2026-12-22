@@ -11,6 +11,7 @@ eframe.workspace = true
 engine-core = { path = "../../crates/engine-core" }
 engine-renderer = { path = "../../crates/renderer" }
 game-runtime = { path = "../../crates/game-runtime" }
+game-audio = { path = "../../crates/game-audio" }
 glam.workspace = true
 mod-runtime = { path = "../../crates/mod-runtime" }
 scene-assets = { path = "../../crates/scene-assets" }

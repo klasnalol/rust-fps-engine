@@ -8,18 +8,18 @@ struct Camera {
 
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
-    @location(0) color: vec3<f32>,
+    @location(0) color: vec4<f32>,
     @location(1) uv: vec2<f32>,
 };
 
 @vertex
-fn vs_main(@location(0) position: vec3<f32>, @location(1) color: vec3<f32>,
+fn vs_main(@location(0) position: vec3<f32>, @location(1) color: vec4<f32>,
            @location(2) uv: vec2<f32>) -> VertexOutput {
     return VertexOutput(camera.view_projection * vec4<f32>(position, 1.0), color, uv);
 }
 
 @vertex
-fn vs_overlay(@location(0) position: vec3<f32>, @location(1) color: vec3<f32>,
+fn vs_overlay(@location(0) position: vec3<f32>, @location(1) color: vec4<f32>,
               @location(2) uv: vec2<f32>) -> VertexOutput {
     return VertexOutput(vec4<f32>(position, 1.0), color, uv);
 }
@@ -30,5 +30,5 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4<f32> {
     if base.a < 0.5 {
         discard;
     }
-    return vec4<f32>(base.rgb * input.color, 1.0);
+    return vec4<f32>(base.rgb * input.color.rgb, base.a * input.color.a);
 }

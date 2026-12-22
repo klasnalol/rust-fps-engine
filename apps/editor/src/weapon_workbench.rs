@@ -5,6 +5,7 @@ use engine_core::{
     ActionDesign, ActionPhase, FeedPattern, Finish, MAX_PARTS, MagazineDesign, MaterialPart,
     ModelPart, PartRole, PartShape, WeaponBake, WeaponDesign,
 };
+use game_audio::AudioSystem;
 use game_runtime::{RuntimeWeapon, STEP_SECONDS};
 use scene_assets::WeaponPose;
 
@@ -14,6 +15,7 @@ pub struct WeaponWorkbench {
     selected: Option<usize>,
     bench: Option<Bench>,
     preview: WeaponPreview,
+    audio: AudioSystem,
 }
 
 impl Default for WeaponWorkbench {
@@ -22,6 +24,7 @@ impl Default for WeaponWorkbench {
             selected: Some(0),
             bench: None,
             preview: WeaponPreview::default(),
+            audio: AudioSystem::new(),
         }
     }
 }
@@ -165,6 +168,20 @@ impl WeaponWorkbench {
                     .ui(ui, &design.parts, pose, &mut self.selected);
                 ui.add_space(6.0);
                 ui.horizontal_wrapped(|ui| {
+                    ui.label("Platform presets");
+                    for (label, platform) in [
+                        ("Arc Carbine", weapon_sim::training_design()),
+                        ("AR-15 Northstar", weapon_sim::ar15_platform()),
+                        ("AK Emberline", weapon_sim::ak_platform()),
+                    ] {
+                        if ui.button(label).clicked() {
+                            *design = platform;
+                            self.selected = Some(0);
+                            changed = true;
+                        }
+                    }
+                });
+                ui.horizontal_wrapped(|ui| {
                     ui.label("Action presets");
                     for (label, action) in [
                         ("Balanced", ActionDesign::default()),
@@ -175,11 +192,6 @@ impl WeaponWorkbench {
                             design.action = action;
                             changed = true;
                         }
-                    }
-                    if ui.button("Restore starter model").clicked() {
-                        design.parts = engine_core::starter_parts();
-                        self.selected = Some(0);
-                        changed = true;
                     }
                 });
                 ui.add_space(8.0);
@@ -241,6 +253,7 @@ impl WeaponWorkbench {
     fn bench_panel(&mut self, ui: &mut egui::Ui, baked: Option<&WeaponBake>) {
         let Some(bake) = baked else {
             self.bench = None;
+            self.audio.reset();
             ui.label("Bake the assembly to fire and reload the 3D model here, or choose Play 3D.");
             return;
         };
@@ -250,6 +263,7 @@ impl WeaponWorkbench {
             .as_ref()
             .is_none_or(|bench| bench.weapon.bake != *bake)
         {
+            self.audio.reset();
             self.bench = Some(Bench::new(bake, now));
         }
         let bench = self.bench.as_mut().expect("bench exists for this bake");
@@ -268,6 +282,12 @@ impl WeaponWorkbench {
         });
         bench.advance(now, hold_fire);
         let view = bench.weapon.cycle_view();
+        self.audio.update(
+            view.ammo,
+            view.phase,
+            view.carrier_travel,
+            view.magazine_travel,
+        );
         let phase = match view.phase {
             ActionPhase::Ready => "Ready",
             ActionPhase::Cycling => "Cycling",

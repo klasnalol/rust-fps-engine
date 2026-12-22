@@ -11,6 +11,7 @@ clap.workspace = true
 engine-core = { path = "../../crates/engine-core" }
 engine-renderer = { path = "../../crates/renderer" }
 game-runtime = { path = "../../crates/game-runtime" }
+game-audio = { path = "../../crates/game-audio" }
 mod-runtime = { path = "../../crates/mod-runtime" }
 net-protocol = { path = "../../crates/net-protocol" }
 scene-assets = { path = "../../crates/scene-assets" }

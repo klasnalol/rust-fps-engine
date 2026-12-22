@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/engine-core",
+    "crates/game-audio",
     "crates/weapon-sim",
     "crates/game-runtime",
     "crates/mod-runtime",

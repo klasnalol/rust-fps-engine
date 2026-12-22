@@ -12,16 +12,18 @@ cargo run --locked -p game-editor
 cargo run --locked -p game-client
 ```
 
-Click the 3D window to capture the mouse. Use WASD to move, Space to jump, the mouse to aim, and hold left click to fire. Press R to reload or clear a feed stall, I to inspect the launcher, and Escape to release the mouse.
+Click the 3D window to capture the mouse. Use WASD to move, Space to jump, the mouse to aim, and hold left click to fire. Press R to reload or clear a feed stall, I to inspect the launcher, and Escape to release the mouse. Shots and moving mechanisms use procedural audio, with muzzle flash and drifting smoke. If no audio device is available, the game continues silently.
+
+Linux audio builds require the ALSA development package (`libasound2-dev` on Debian/Ubuntu). No sound asset downloads are needed.
 
 ## Build a launcher
 
-1. Open **Weapons** in `game-editor`. Drag the **3D assembly** to orbit, use the wheel to zoom, and click a rendered part or its assembly card to select it.
-2. Use **Add part**, **Duplicate**, and **Remove** to edit the model. The part inspector controls its shape, simulation role, position, rotation, size, and tint. Blocks, beveled forms, cylinders, wedges, and coils are built in.
+1. Open **Weapons** in `game-editor`. Choose **Arc Carbine**, **AR-15 Northstar**, or **AK Emberline** under **Platform presets**, or keep the current design. Drag the depth-buffered **3D assembly** to orbit, use the wheel to zoom, and click a rendered part or its assembly card to select it.
+2. Use **Add part**, **Duplicate**, and **Remove** to customize any preset. The part inspector controls its shape, simulation role, position, rotation, size, and tint. Blocks, beveled forms, cylinders, wedges, and coils are built in.
 3. Choose a fictional material type for each part, or name a custom material and tune its thermal mass, cooling, wear resistance, and heat tolerance. Part size, role, and material all feed the deterministic bake. A playable assembly needs receiver, barrel, carrier, return spring, magwell, and magazine roles.
 4. Open **Action simulation** to choose matching Arc or Flux feed patterns, set magazine capacity, and tune the fictional carrier response, spring return, and feed stability. **Ammunition simulation** controls the cell properties.
 5. Click **Bake weapon** to validate the assembly and calculate its game stats. A slower carrier or spring lengthens the cycle. A less stable feed can stall as heat and wear rise. Full wear persists until respawn.
-6. Use **Simulation cycle test** to fire and reload the actual 3D model. Then use **Play 3D** to try the same model in a match. Fire until the magazine runs dry, press **R** to reload, and **I** to inspect it. **Save project** keeps the editable parts and their runtime bake.
+6. Use **Simulation cycle test** to fire and reload the actual 3D model with mechanism and shot sounds. Then use **Play 3D** to try the same model in a match with synchronized audio, muzzle flash, and smoke. Fire until the magazine runs dry, press **R** to reload, and **I** to inspect it. **Save project** keeps the editable parts and their runtime bake.
 
 To launch a saved project from a terminal, pass its map and bake to the client:
 
